@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "upc-tools"
+version = "0.1.0"
+description = "Check UPC, EAN and GTIN codes: check digits, lost leading zeros from Excel, scientific notation, UPC-E and GTIN to UPC conversion."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+keywords = ["upc", "ean", "gtin", "barcode", "check digit", "leading zeros", "excel", "csv", "product data"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Developers",
+    "Topic :: Office/Business",
+]
+
+[project.urls]
+Homepage = "https://proofsku.com/tools"
+
+[tool.setuptools.packages.find]
+where = ["src"]

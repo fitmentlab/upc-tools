@@ -1,0 +1,54 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { analyze, checkDigit, describe, expandUpcE, toUpc, withCheckDigit } from '../index.js'
+
+test('check digit of a UPC-A body', () => {
+  assert.equal(checkDigit('03600029145'), 2)
+  assert.equal(withCheckDigit('03600029145'), '036000291452')
+})
+
+test('valid codes of every length', () => {
+  assert.deepEqual(analyze('036000291452'), { kind: 'valid', format: 'UPC-A', code: '036000291452' })
+  assert.deepEqual(analyze('4006381333931'), { kind: 'valid', format: 'EAN-13', code: '4006381333931' })
+  assert.deepEqual(analyze('96385074'), { kind: 'valid', format: 'EAN-8', code: '96385074' })
+  assert.deepEqual(analyze('10036000291459'), { kind: 'valid', format: 'GTIN-14', code: '10036000291459' })
+})
+
+test('lost leading zeros are restored', () => {
+  assert.deepEqual(analyze('36000291452'), { kind: 'restored', code: '036000291452' })
+  assert.deepEqual(analyze(36000291452), { kind: 'restored', code: '036000291452' })
+  assert.equal(describe(analyze('36000291452')), 'Leading zeros were lost. The full UPC is 036000291452')
+})
+
+test('scientific notation cannot be repaired', () => {
+  assert.deepEqual(analyze('3.60003E+10'), { kind: 'scientific' })
+})
+
+test('wrong check digit shows the right one', () => {
+  assert.deepEqual(analyze('036000291453'), { kind: 'bad-check', format: 'UPC-A', expected: '036000291452' })
+})
+
+test('junk values', () => {
+  assert.deepEqual(analyze(''), { kind: 'empty' })
+  assert.deepEqual(analyze('000000000000'), { kind: 'repeated' })
+  assert.deepEqual(analyze('ABC123'), { kind: 'not-digits' })
+  assert.deepEqual(analyze('12345'), { kind: 'bad-length', length: 5 })
+})
+
+test('Excel text wrappers and spaces are ignored', () => {
+  assert.deepEqual(analyze('="036000291452"'), { kind: 'valid', format: 'UPC-A', code: '036000291452' })
+  assert.deepEqual(analyze("'036000291452"), { kind: 'valid', format: 'UPC-A', code: '036000291452' })
+  assert.deepEqual(analyze('0 36000 29145 2'), { kind: 'valid', format: 'UPC-A', code: '036000291452' })
+})
+
+test('UPC-E expands to UPC-A', () => {
+  assert.equal(expandUpcE('04252614'), '042100005264')
+  assert.deepEqual(toUpc('04252614'), { upc: '042100005264', text: 'UPC-E, the short form of this UPC-A' })
+})
+
+test('GTIN and EAN to UPC', () => {
+  assert.equal(toUpc('0036000291452').upc, '036000291452')
+  assert.equal(toUpc('00036000291452').upc, '036000291452')
+  assert.equal(toUpc('4006381333931').upc, null)
+  assert.equal(toUpc('10036000291459').upc, null)
+})

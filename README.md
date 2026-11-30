@@ -1,0 +1,94 @@
+# upc-tools
+
+Small, dependency-free helpers for UPC, EAN and GTIN codes in product data, for Python and JavaScript.
+
+They answer the questions that come up when a supplier file goes through Excel:
+
+- Is the check digit right, and if not, what should it be?
+- Did Excel drop the leading zeros (`36000291452` instead of `036000291452`)?
+- Did the code turn into scientific notation (`3.60003E+10`)? Then the digits are gone and the code has to come from the original source.
+- Is it a UPC-A, EAN-13, EAN-8, UPC-E or GTIN-14, and what is the UPC-A form of it, if any?
+
+## Python
+
+```
+pip install upc-tools
+```
+
+```python
+from upc_tools import analyze, describe, to_upc, check_digit
+
+verdict = analyze("36000291452")
+verdict.kind, verdict.code
+# ('restored', '036000291452')
+
+describe(analyze("036000291453"))
+# 'Wrong check digit for a UPC-A. With the right check digit it would be 036000291452'
+
+describe(analyze("3.60003E+10"))
+# 'Scientific notation: Excel has already lost digits, take the code from the original source'
+
+to_upc("00036000291452").upc
+# '036000291452'
+
+check_digit("03600029145")
+# 2
+```
+
+With pandas:
+
+```python
+import pandas as pd
+from upc_tools import analyze, describe
+
+df = pd.read_csv("supplier.csv", dtype=str, keep_default_na=False)
+df["upc_status"] = df["UPC"].map(lambda v: describe(analyze(v)))
+```
+
+Read the file with `dtype=str`, otherwise pandas drops the leading zeros itself, and with `keep_default_na=False`, so empty cells stay empty instead of `nan`.
+
+## JavaScript
+
+```
+npm install upc-tools
+```
+
+```js
+import { analyze, describe, toUpc, checkDigit } from 'upc-tools'
+
+analyze('36000291452')
+// { kind: 'restored', code: '036000291452' }
+
+describe(analyze('036000291453'))
+// 'Wrong check digit for a UPC-A. With the right check digit it would be 036000291452'
+
+toUpc('04252614').upc
+// '042100005264'
+```
+
+## What `analyze` returns
+
+| kind | Meaning |
+|---|---|
+| `valid` | Valid code, with `format` (UPC-A, EAN-13, EAN-8, UPC-E, GTIN-14) and `code` |
+| `restored` | 10 or 11 digits that become a valid UPC-A when the lost leading zeros are put back |
+| `bad-check` | Wrong check digit, `expected` holds the code with the right one |
+| `bad-length` | Not 8, 12, 13 or 14 digits. For 11 digits it also gives the code with a check digit added |
+| `scientific` | Scientific notation such as `3.60003E+10`: the digits cannot be recovered |
+| `repeated` | All digits the same, such as `000000000000` |
+| `not-digits` | Contains letters or other characters |
+| `empty` | Empty value |
+
+Spaces, dashes, a trailing `.0` and Excel text wrappers such as `="036000291452"` or `'036000291452` are ignored.
+
+## Excel formulas
+
+`PAD_FORMULA` puts lost zeros back in a column of 11-digit UPCs, and `CHECK_DIGIT_FORMULA` returns TRUE when a 12-digit UPC in B2 has a correct check digit.
+
+## Online versions
+
+The same checks run in the free browser tools at [proofsku.com/tools](https://proofsku.com/tools): UPC check digit calculator, UPC leading zeros fixer and GTIN to UPC converter. [ProofSKU](https://proofsku.com) also checks whole auto parts product files (UPCs, part numbers, sizes and weights). This library is published by ProofSKU.
+
+## License
+
+MIT
