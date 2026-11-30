@@ -12,7 +12,7 @@ They answer the questions that come up when a supplier file goes through Excel:
 ## Python
 
 ```
-pip install upc-tools
+pip install proofsku-upc-tools
 ```
 
 ```python
