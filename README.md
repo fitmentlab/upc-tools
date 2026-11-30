@@ -50,11 +50,11 @@ Read the file with `dtype=str`, otherwise pandas drops the leading zeros itself,
 ## JavaScript
 
 ```
-npm install upc-tools
+npm install @proofsku/upc-tools
 ```
 
 ```js
-import { analyze, describe, toUpc, checkDigit } from 'upc-tools'
+import { analyze, describe, toUpc, checkDigit } from '@proofsku/upc-tools'
 
 analyze('36000291452')
 // { kind: 'restored', code: '036000291452' }
